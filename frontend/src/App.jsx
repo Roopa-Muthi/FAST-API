@@ -6,26 +6,27 @@ import Checkout from "./pages/Checkout";
 import OrderConfirmation from "./pages/OrderConfirmation";
 import Products from "./pages/Products";
 import Inventory from "./pages/Inventory";
+import NavBar from "./components/NavBar";
 
-function NavBar() {
-  const { cartCount } = useCart();
-  return (
-    <nav style={{ marginBottom: "20px" }}>
-      <Link to="/" style={{ marginRight: "15px" }}>Shop</Link>
-      <Link to="/cart" style={{ marginRight: "15px" }}>Cart ({cartCount})</Link>
-      <Link to="/admin/products" style={{ marginRight: "15px" }}>Admin: Products</Link>
-      <Link to="/admin/inventory">Admin: Inventory</Link>
-    </nav>
-  );
-}
+// function NavBar() {
+//   const { cartCount } = useCart();
+//   return (
+//     <nav style={{ marginBottom: "20px" }}>
+//       <Link to="/" style={{ marginRight: "15px" }}>Shop</Link>
+//       <Link to="/cart" style={{ marginRight: "15px" }}>Cart ({cartCount})</Link>
+//       <Link to="/admin/products" style={{ marginRight: "15px" }}>Admin: Products</Link>
+//       <Link to="/admin/inventory">Admin: Inventory</Link>
+//     </nav>
+//   );
+// }
 
 function App() {
   return (
     <BrowserRouter>
-      <CartProvider>
-        <div style={{ maxWidth: "900px", margin: "0 auto", padding: "20px", fontFamily: "sans-serif" }}>
-          <h1>Order & Inventory Management</h1>
-          <NavBar />
+  <CartProvider>
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <NavBar />
+      <main className="mx-auto max-w-6xl px-4 py-8">
 
           <Routes>
             <Route path="/" element={<Storefront />} />
@@ -35,9 +36,10 @@ function App() {
             <Route path="/admin/products" element={<Products />} />
             <Route path="/admin/inventory" element={<Inventory />} />
           </Routes>
-        </div>
-      </CartProvider>
-    </BrowserRouter>
+      </main>
+    </div>
+  </CartProvider>
+</BrowserRouter>
   );
 }
 
