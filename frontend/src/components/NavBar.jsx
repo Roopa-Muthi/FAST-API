@@ -2,7 +2,7 @@ import { NavLink } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 
 const link = ({ isActive }) =>
-  `rounded-md px-3 py-2 text-sm font-medium transition ${
+  `rounded-md px-3 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
     isActive ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-100"
   }`;
 

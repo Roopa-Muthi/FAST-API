@@ -1,97 +1,110 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import api from "../api/client";
+
+const inr = (n) =>
+  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(n);
+
+const empty = { name: "", sku: "", price: "", description: "" };
 
 export default function Products() {
   const [products, setProducts] = useState([]);
-  const [form, setForm] = useState({ name: "", sku: "", price: "", description: "" });
-  const [error, setError] = useState("");
+  const [form, setForm] = useState(empty);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
 
-  const fetchProducts = async () => {
-    const res = await api.get("/products/");
-    setProducts(res.data);
-  };
-
-  useEffect(() => {
-    fetchProducts();
-  }, []);
-
-  const handleChange = (field, value) => {
-    setForm({ ...form, [field]: value });
-    if (error) setError("");
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
+  const load = async () => {
     try {
-      await api.post("/products/", {
-        ...form,
-        price: parseFloat(form.price),
-      });
-      setForm({ name: "", sku: "", price: "", description: "" });
-      fetchProducts();
-    } catch (err) {
-      setError(err.response?.data?.detail || "Failed to create product");
+      const res = await api.get("/products"); // ADAPT: your list endpoint
+      setProducts(res.data);
+    } catch {
+      setError("Couldn't load products.");
+    } finally {
+      setLoading(false);
     }
   };
 
-  return (
-    <div>
-      <h2>Products</h2>
+  useEffect(() => {
+    load();
+  }, []);
 
-      <form onSubmit={handleSubmit} style={{ marginBottom: "20px" }}>
-        <input
-          placeholder="Name"
-          value={form.name}
-          onChange={(e) => handleChange("name", e.target.value)}
-          required
-        />
-        <input
-          placeholder="SKU"
-          value={form.sku}
-          onChange={(e) => handleChange("sku", e.target.value)}
-          required
-        />
-        <input
-          placeholder="Price"
-          type="number"
-          step="0.01"
-          value={form.price}
-          onChange={(e) => handleChange("price", e.target.value)}
-          required
-        />
-        <input
-          placeholder="Description"
-          value={form.description}
-          onChange={(e) => handleChange("description", e.target.value)}
-        />
-        <button type="submit">Add Product</button>
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      // ADAPT: match the payload your backend expects
+      await api.post("/products", { ...form, price: Number(form.price) });
+      setForm(empty);
+      await load();
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      setError(typeof detail === "string" ? detail : "Couldn't add product.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-semibold">Products</h1>
+        <p className="text-sm text-slate-500">Add new products and review the catalog.</p>
+      </div>
+
+      {/* Add form */}
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+      >
+        <h2 className="mb-4 font-semibold">Add product</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <input className="input" placeholder="Name" value={form.name} onChange={set("name")} required />
+          <input className="input" placeholder="SKU (e.g. WM-001)" value={form.sku} onChange={set("sku")} required />
+          <input className="input" placeholder="Price" type="number" min="0" step="0.01" value={form.price} onChange={set("price")} required />
+          <input className="input" placeholder="Description" value={form.description} onChange={set("description")} />
+        </div>
+        <div className="mt-4 flex items-center gap-4">
+          <button className="btn-primary" disabled={saving}>
+            {saving ? "Adding…" : "Add product"}
+          </button>
+          {error && <p className="text-sm text-red-600">{error}</p>}
+        </div>
       </form>
 
-      {error && <p style={{ color: "red" }}>{error}</p>}
-
-      <table border="1" cellPadding="8" style={{ borderCollapse: "collapse", width: "100%" }}>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>SKU</th>
-            <th>Price</th>
-            <th>Description</th>
-          </tr>
-        </thead>
-        <tbody>
-          {products.map((p) => (
-            <tr key={p.id}>
-              <td>{p.id}</td>
-              <td>{p.name}</td>
-              <td>{p.sku}</td>
-              <td>₹{p.price}</td>
-              <td>{p.description}</td>
+      {/* Table */}
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <tr>
+              <th className="px-4 py-3">ID</th>
+              <th className="px-4 py-3">Name</th>
+              <th className="px-4 py-3">SKU</th>
+              <th className="px-4 py-3">Price</th>
+              <th className="px-4 py-3">Description</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {products.map((p) => (
+              <tr key={p.id} className="hover:bg-slate-50">
+                <td className="px-4 py-3 text-slate-400">{p.id}</td>
+                <td className="px-4 py-3 font-medium text-slate-900">{p.name}</td>
+                <td className="px-4 py-3 font-mono text-xs text-slate-600">{p.sku}</td>
+                <td className="px-4 py-3">{inr(p.price)}</td>
+                <td className="px-4 py-3 text-slate-500">{p.description}</td>
+              </tr>
+            ))}
+            {loading && (
+              <tr><td colSpan="5" className="px-4 py-8 text-center text-slate-400">Loading…</td></tr>
+            )}
+            {!loading && products.length === 0 && (
+              <tr><td colSpan="5" className="px-4 py-8 text-center text-slate-400">No products yet</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

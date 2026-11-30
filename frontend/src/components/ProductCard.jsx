@@ -2,46 +2,83 @@ import { useState } from "react";
 import { useCart } from "../context/CartContext";
 import { checkAvailability } from "../api/client";
 
-export default function ProductCard({ product }) {
-  const { addToCart } = useCart();
-  const [stockMsg, setStockMsg] = useState("");
-  const [checking, setChecking] = useState(false);
+const inr = (n) =>
+  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(n);
 
-  const handleCheckAvailability = async () => {
+export default function ProductCard({ product }) {
+  const { addToCart } = useCart(); // ADAPT if your context uses a different name
+  const [stock, setStock] = useState(null); // null = not checked yet
+  const [checking, setChecking] = useState(false);
+  const [added, setAdded] = useState(false);
+  const [error, setError] = useState(null);
+
+  const handleCheck = async () => {
     setChecking(true);
-    setStockMsg("");
+    setError(null);
     try {
       const data = await checkAvailability(product.id);
-      setStockMsg(`${data.available} in stock`);
-    } catch (err) {
-      setStockMsg(err.response?.data?.detail || "Unable to check stock");
+      const qty = data.quantity_available ?? data.quantity ?? data.available ?? 0;
+      setStock(qty);
+    } catch {
+      setError("Couldn't check stock");
     } finally {
       setChecking(false);
     }
   };
 
+  const handleAdd = () => {
+    addToCart(product);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1500);
+  };
+
+  const outOfStock = stock !== null && stock <= 0;
+  const lowStock = stock !== null && stock > 0 && stock <= 5;
+
   return (
-    <div
-      style={{
-        border: "1px solid #ddd",
-        borderRadius: "8px",
-        padding: "16px",
-        width: "220px",
-        display: "flex",
-        flexDirection: "column",
-        gap: "8px",
-      }}
-    >
-      <h3 style={{ margin: 0 }}>{product.name}</h3>
-      <p style={{ margin: 0, color: "#666", fontSize: "14px" }}>{product.description}</p>
-      <p style={{ margin: 0, fontWeight: "bold" }}>₹{product.price}</p>
+    <div className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+      <div className="flex h-40 items-center justify-center bg-linear-to-br from-indigo-50 to-slate-100 text-5xl font-bold text-indigo-300">
+        {product.name?.charAt(0)}
+      </div>
 
-      <button onClick={handleCheckAvailability} disabled={checking}>
-        {checking ? "Checking..." : "Check Availability"}
-      </button>
-      {stockMsg && <p style={{ margin: 0, fontSize: "13px" }}>{stockMsg}</p>}
+      <div className="flex flex-1 flex-col p-4">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+          {product.sku}
+        </p>
+        <h3 className="mt-1 font-semibold text-slate-900">{product.name}</h3>
+        <p className="mt-1 line-clamp-2 flex-1 text-sm text-slate-500">
+          {product.description}
+        </p>
 
-      <button onClick={() => addToCart(product)}>Add to Cart</button>
+        <div className="mt-4 flex items-center justify-between">
+          <span className="text-lg font-bold text-slate-900">{inr(product.price)}</span>
+
+          {stock !== null && (
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                outOfStock
+                  ? "bg-red-100 text-red-700"
+                  : lowStock
+                  ? "bg-amber-100 text-amber-700"
+                  : "bg-green-100 text-green-700"
+              }`}
+            >
+              {outOfStock ? "Out of stock" : lowStock ? `Only ${stock} left` : `${stock} in stock`}
+            </span>
+          )}
+        </div>
+
+        {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button className="btn-secondary" onClick={handleCheck} disabled={checking}>
+            {checking ? "Checking…" : "Check stock"}
+          </button>
+          <button className="btn-primary" onClick={handleAdd} disabled={outOfStock}>
+            {added ? "Added ✓" : "Add to cart"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
