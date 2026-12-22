@@ -6,8 +6,8 @@ const inr = (n) =>
 
 export default function Cart() {
   // ADAPT: use the exact names your CartContext exposes (check its provider's `value`)
-  const { cartItems, removeFromCart } = useCart();
-  const items = cartItems ?? [];
+  const { cart, removeFromCart } = useCart();
+  const items = cart ?? [];
 
   const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
@@ -30,7 +30,7 @@ export default function Cart() {
         <div className="space-y-3 lg:col-span-2">
           {items.map((item) => (
             <div
-              key={item.id}
+              key={item.product_id}
               className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
             >
               <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-indigo-50 to-slate-100 text-2xl font-bold text-indigo-300">
@@ -48,7 +48,7 @@ export default function Cart() {
                 <p className="font-semibold text-slate-900">{inr(item.price * item.quantity)}</p>
                 <button
                   className="mt-1 text-sm text-red-600 hover:underline"
-                  onClick={() => removeFromCart(item.id)}
+                  onClick={() => removeFromCart(item.product_id)}
                 >
                   Remove
                 </button>
